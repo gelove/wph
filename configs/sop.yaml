@@ -1,0 +1,17 @@
+# Default Ultralytics Yolo detection training config for tag detection.
+path: /home/allen/Projects/wph/datasets/detect
+train: images/train
+val: images/val
+# test:
+names:
+  0: check_collar
+  1: check_cuff
+  2: check_garment
+  3: check_pocket
+  4: check_sleeve
+  5: check_tag
+  6: fold
+  7: lift_garment
+  8: pack
+  9: scan_tag
+  10: smell

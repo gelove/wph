@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+# Rex-Omni 自动标注工具启动脚本。
+# 负责自动定位并激活虚拟环境，然后把参数转交给 Python CLI。
+
+set -euo pipefail
+
+# 定义 Usage 函数，用于输出脚本帮助信息
+usage() {
+    cat <<EOF
+用法:
+    $(basename "$0") annotate <输入目录> --type {image|video} --categories <类别列表> [选项]
+
+功能:
+    使用 Rex-Omni 自动标注图片或视频，并生成 YOLO 训练所需的标签数据。
+
+必需参数:
+    annotate                 统一标注命令。
+    <输入目录>               包含待标注图片或视频的目录。
+    --type {image|video}     输入文件类型：image 表示图片，video 表示视频。
+    --categories <类别列表>  逗号分隔的类别名称，例如 "garment,tag,sleeve"。
+
+视频专用参数:
+    --output <输出目录>      视频处理时必需，用于保存生成的 YOLO 数据集。
+    --fps <帧率>             每秒抽取的视频帧数，默认 1.0。
+    --max-frames <数量>      每个视频最多抽取的帧数。
+    --split {train|val}      数据集划分名称，默认 train。
+
+通用选项:
+    --task {detect|segment}  标注任务类型，默认 detect。
+    --confidence <阈值>      最低置信度阈值，默认 0.3。
+    --model-path <路径>      Rex-Omni 模型路径或 HuggingFace 仓库 ID。
+    --backend <后端>         推理后端：transformers 或 vllm。
+    --summary <文件>         保存标注摘要 JSON 的路径。
+
+示例:
+    $0 annotate datasets/images --type image --categories "garment,tag"
+    $0 annotate videos/workstation --type video --output datasets/yolo/garment --categories "garment,tag" --fps 1.0
+    $0 annotate --help
+EOF
+    exit "${1:-0}"
+}
+
+# 1. 顶层无参数或请求帮助时，只显示包装脚本的中文说明，不强制检查虚拟环境
+if [[ $# -eq 0 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    usage
+fi
+
+# 2. 计算当前脚本、工具模块和虚拟环境所在目录
+TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOL_NAME="auto_annotator"
+TOOL_DIR="$TOOLS_DIR/$TOOL_NAME"
+VENV_DIR="$TOOL_DIR/.venv"
+LEGACY_VENV_DIR="$TOOL_DIR/.venv"
+
+# 3. 检查 Rex-Omni 自动标注工具的虚拟环境是否已经安装
+if [ ! -d "$VENV_DIR" ]; then
+    if [ -d "$LEGACY_VENV_DIR" ]; then
+        VENV_DIR="$LEGACY_VENV_DIR"
+    else
+        echo "Error: Rex-Omni virtual environment not found"
+        echo "Run installer first: $TOOL_DIR/setup.sh"
+        exit 1
+    fi
+fi
+
+# 4. 激活虚拟环境，确保使用 setup.sh 安装的 Python 依赖
+source "$VENV_DIR/bin/activate"
+which python
+
+# 5. 将所有参数原样转交给 auto_annotator Python 模块处理
+PYTHONPATH="$TOOLS_DIR${PYTHONPATH:+:$PYTHONPATH}" exec python -m "$TOOL_NAME" "$@"
