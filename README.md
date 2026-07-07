@@ -39,15 +39,11 @@ Video / RTSP stream
 ```bash
 # 安装 CPU 依赖
 # 推荐的现代项目管理方式
-uv sync --extra cpu
-# 或使用传统的 pip 兼容方式安装依赖
-uv pip install -e ".[cpu]"
+uv sync --extra cpu --refresh
 
 # 安装 GPU 依赖
 # 推荐的现代项目管理方式
-uv sync --extra gpu
-# 或使用传统的 pip 兼容方式安装依赖
-uv pip install -e ".[gpu]"
+uv sync --extra gpu --refresh
 ```
 
 运行本地视频：

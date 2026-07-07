@@ -6,7 +6,7 @@
       "model_labels": [
         "check_tag"
       ],
-      "required_frames": 5,
+      "required_frames": 20,
       "quality_threshold": 60
     },
     "scan_tag": {
@@ -14,7 +14,7 @@
       "model_labels": [
         "scan_tag"
       ],
-      "required_frames": 5,
+      "required_frames": 20,
       "quality_threshold": 80
     },
     "smell": {
@@ -22,7 +22,7 @@
       "model_labels": [
         "smell"
       ],
-      "required_frames": 5,
+      "required_frames": 20,
       "quality_threshold": 60
     },
     "check_pocket": {
@@ -30,7 +30,7 @@
       "model_labels": [
         "check_pocket"
       ],
-      "required_frames": 10,
+      "required_frames": 20,
       "quality_threshold": 60
     },
     "check_sleeve": {
@@ -38,7 +38,7 @@
       "model_labels": [
         "check_sleeve"
       ],
-      "required_frames": 10,
+      "required_frames": 20,
       "quality_threshold": 60
     },
     "check_garment": {
@@ -46,7 +46,7 @@
       "model_labels": [
         "check_garment"
       ],
-      "required_frames": 30,
+      "required_frames": 60,
       "quality_threshold": 60
     },
     "fold": {

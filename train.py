@@ -7,7 +7,7 @@ from ultralytics import YOLO
 
 
 # 加载预训练模型 训练模型时推荐
-model = YOLO("weights/yolo26n.pt")
+model = YOLO("weights/yolo26m.pt")
 
 # The 'data' parameter specifies the path to the YAML file that contains the dataset information.
 # The 'workers' parameter specifies the number of subprocesses to use for data loading. 0 means that the data will be loaded in the main process.

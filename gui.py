@@ -547,7 +547,7 @@ class DetectionThread(QThread):
         source = normalize_source(self._args.source)
         controller = self.controller
         self.status_ready.emit(controller.status())
-        self.log_ready.emit(f"加载模型: {model_path}")
+        # self.log_ready.emit(f"加载模型: {model_path}")
         model = YOLO(str(model_path))
         names = model_names(model)
 
@@ -561,7 +561,7 @@ class DetectionThread(QThread):
             "iou": self._args.iou,
             "imgsz": self._args.imgsz,
             "max_det": self._args.max_det,
-            "half": self._args.half,
+            # "half": self._args.half,
             "verbose": False,
         }
         if self._args.device:
@@ -1229,7 +1229,7 @@ class MainWindow(QMainWindow):
             device=self.device,
             vid_stride=self.interval_spin.value(),
             max_det=5,
-            half=False,
+            # half=False,
             window_name="YOLO realtime detection",
             no_display=False,
             max_frames=None,
