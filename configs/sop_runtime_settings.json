@@ -7,7 +7,7 @@
         "check_tag"
       ],
       "required_frames": 20,
-      "quality_threshold": 60
+      "quality_threshold": 90
     },
     "scan_tag": {
       "label": "扫码录入",
@@ -15,7 +15,7 @@
         "scan_tag"
       ],
       "required_frames": 20,
-      "quality_threshold": 80
+      "quality_threshold": 90
     },
     "smell": {
       "label": "异味检测",
@@ -23,38 +23,38 @@
         "smell"
       ],
       "required_frames": 20,
-      "quality_threshold": 60
+      "quality_threshold": 90
     },
     "check_pocket": {
       "label": "口袋检查",
       "model_labels": [
         "check_pocket"
       ],
-      "required_frames": 20,
-      "quality_threshold": 60
+      "required_frames": 30,
+      "quality_threshold": 90
     },
     "check_sleeve": {
       "label": "袖筒检查",
       "model_labels": [
         "check_sleeve"
       ],
-      "required_frames": 20,
-      "quality_threshold": 60
+      "required_frames": 30,
+      "quality_threshold": 90
     },
     "check_garment": {
       "label": "外观检查",
       "model_labels": [
         "check_garment"
       ],
-      "required_frames": 60,
-      "quality_threshold": 60
+      "required_frames": 90,
+      "quality_threshold": 90
     },
     "fold": {
       "label": "折叠",
       "model_labels": [
         "fold"
       ],
-      "required_frames": 20,
+      "required_frames": 30,
       "quality_threshold": 90
     },
     "pack": {
@@ -62,7 +62,7 @@
       "model_labels": [
         "pack"
       ],
-      "required_frames": 20,
+      "required_frames": 30,
       "quality_threshold": 90
     }
   }

@@ -34,13 +34,14 @@ echo "安装依赖 (ultralytics + PySide6)..."
 if [ "$MODE" = "gpu" ]; then
     echo "安装 GPU 版本..."
     # uv pip install -e ".[gpu]"
-    uv sync --extra gpu
+    uv sync --extra gpu --refresh
 else
     echo "安装 CPU 版本..."
     # uv pip install -e ".[cpu]"
-    uv sync --extra cpu
+    uv sync --extra cpu --refresh
 fi
 
+echo "安装打包工具 pyinstaller..."
 uv pip install pyinstaller
 
 # ====================== 关键：减少警告 ======================
@@ -85,7 +86,7 @@ echo "找到 plugins 路径: $PLUGINS_PATH"
 # exit 0
 
 # ====================== 生成 spec 文件（动态生成） ======================
-cat > main.spec << EOF
+cat > app.spec << EOF
 import os
 from pathlib import Path
 
@@ -144,7 +145,7 @@ EOF
 
 # ====================== 执行打包 ======================
 echo "开始打包..."
-pyinstaller main.spec --clean
+pyinstaller app.spec --clean
 
 echo "=== 打包完成！==="
 echo "可执行文件: dist/$APP_NAME"

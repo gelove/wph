@@ -78,15 +78,15 @@ class GarmentRecord:
 
 
 ACTION_SETTINGS = (
-    ActionSetting("check_tag", "吊牌检查", ("check_tag",), 5, 85),
-    ActionSetting("scan_tag", "扫码录入", ("scan_tag",), 5, 85),
-    ActionSetting("smell", "异味检测", ("smell",), 5, 85),
+    ActionSetting("check_tag", "吊牌检查", ("check_tag",), 20, 90),
+    ActionSetting("scan_tag", "扫码录入", ("scan_tag",), 20, 90),
+    ActionSetting("smell", "异味检测", ("smell",), 20, 90),
     ActionSetting(
         "check_pocket",
         "口袋检查",
         ("check_pocket",),
-        10,
-        85,
+        30,
+        90,
         required_checks=1,
         optional=True,
         open_ended_checks=True,
@@ -95,12 +95,12 @@ ACTION_SETTINGS = (
         "check_sleeve",
         "袖筒检查",
         ("check_sleeve",),
-        10,
-        85,
+        30,
+        90,
         required_checks=2,
         optional=True,
     ),
-    ActionSetting("check_garment", "外观检查", ("check_garment",), 30, 85),
+    ActionSetting("check_garment", "外观检查", ("check_garment",), 90, 90),
     ActionSetting("fold", "折叠", ("fold",), 20, 90),
     ActionSetting("pack", "装袋", ("pack",), 20, 90),
 )
@@ -510,6 +510,10 @@ class DetectionThread(QThread):
         self._stop_requested = False
         self._start_cycle_requested = False
         self._finish_report_requested = False
+        self._record_requested = False
+        self._record_stop_requested = False
+        self._record_path = ""
+        self._video_writer = None
         self.controller = SopFlowController(self._args.sop_settings)
         print("self._args:", self._args)
 
@@ -521,6 +525,13 @@ class DetectionThread(QThread):
 
     def request_finish_report(self) -> None:
         self._finish_report_requested = True
+
+    def start_recording(self, path: str) -> None:
+        self._record_path = path
+        self._record_requested = True
+
+    def stop_recording(self) -> None:
+        self._record_stop_requested = True
 
     def run(self) -> None:
         try:
@@ -547,9 +558,25 @@ class DetectionThread(QThread):
         source = normalize_source(self._args.source)
         controller = self.controller
         self.status_ready.emit(controller.status())
-        # self.log_ready.emit(f"加载模型: {model_path}")
-        model = YOLO(str(model_path))
+        self.log_ready.emit(f"正在加载模型: {model_path.name} ...")
+        model = YOLO(str(model_path), task="detect")
         names = model_names(model)
+
+        device_info = str(self._args.device).strip() if self._args.device else ""
+        # if not device_info:
+        #     device_info = "自动 (Auto)"
+        # elif device_info == "0":
+        #     device_info = "GPU"
+        # else:
+        #     device_info = device_info.upper()
+
+        # ultralytics model object may have device attribute if PyTorch
+        if hasattr(model, "device") and model.device is not None:
+            if hasattr(model.device, "type"):
+                device_info = str(model.device.type).upper()
+            else:
+                device_info = str(model.device).upper()
+        self.log_ready.emit(f"模型加载完成，当前推理设备: {device_info}")
 
         cap = cv2.VideoCapture(source)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
@@ -561,7 +588,7 @@ class DetectionThread(QThread):
             "iou": self._args.iou,
             "imgsz": self._args.imgsz,
             "max_det": self._args.max_det,
-            # "half": self._args.half,
+            "quantize": "fp16",
             "verbose": False,
         }
         if self._args.device:
@@ -614,6 +641,32 @@ class DetectionThread(QThread):
                 update_result = controller.update(detections, now)
                 self.status_ready.emit(controller.status(now))
 
+                if self._record_requested:
+                    self._record_requested = False
+                    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+                    fps = cap.get(cv2.CAP_PROP_FPS)
+                    if not fps or fps <= 0 or fps != fps:
+                        fps = 25.0
+                    write_fps = fps / max(1, self._args.vid_stride)
+                    h, w = annotated.shape[:2]
+                    self._video_writer = cv2.VideoWriter(
+                        self._record_path, fourcc, write_fps, (w, h)
+                    )
+                    if not self._video_writer.isOpened():
+                        self.log_ready.emit(
+                            f"警告: 无法创建视频文件 {self._record_path}"
+                        )
+                        self._video_writer = None
+
+                if self._record_stop_requested:
+                    self._record_stop_requested = False
+                    if self._video_writer is not None:
+                        self._video_writer.release()
+                        self._video_writer = None
+
+                if self._video_writer is not None:
+                    self._video_writer.write(annotated)
+
                 delta = now - previous_time
                 previous_time = now
                 if delta > 0:
@@ -658,6 +711,9 @@ class DetectionThread(QThread):
                 ):
                     break
         finally:
+            if self._video_writer is not None:
+                self._video_writer.release()
+                self._video_writer = None
             controller.finalize_current_cycle()
             cap.release()
 
@@ -886,6 +942,7 @@ class MainWindow(QMainWindow):
         self.detection_thread: DetectionThread | None = None
         self.last_controller: SopFlowController | None = None
         self.current_frame: QImage | None = None
+        self.is_recording = False
 
         self._build_ui()
         self._apply_theme()
@@ -979,11 +1036,14 @@ class MainWindow(QMainWindow):
         self.start_cycle_button.setEnabled(False)
         self.report_button = QPushButton("结算报表")
         self.export_button = QPushButton("导出 Excel")
+        self.record_button = QPushButton("开始录像")
+        self.record_button.setEnabled(False)
         self.settings_button = QPushButton("参数设置")
         action_layout.addWidget(self.detect_button)
         action_layout.addWidget(self.start_cycle_button)
         action_layout.addWidget(self.report_button)
         action_layout.addWidget(self.export_button)
+        action_layout.addWidget(self.record_button)
         action_layout.addWidget(self.settings_button)
         layout.addWidget(action_group)
 
@@ -1006,6 +1066,7 @@ class MainWindow(QMainWindow):
         self.settings_button.clicked.connect(self.open_process_settings)
         self.report_button.clicked.connect(self.finish_report)
         self.export_button.clicked.connect(self.export_excel)
+        self.record_button.clicked.connect(self.toggle_recording)
 
         return panel
 
@@ -1203,6 +1264,33 @@ class MainWindow(QMainWindow):
         self.refresh_status_panel()
         self.append_log(f"工序参数已保存: {self.settings_path}")
 
+    def toggle_recording(self) -> None:
+        if not self.is_recording:
+            if self.detection_thread is None or not self.detection_thread.isRunning():
+                return
+            default_path = str(
+                PROJECT_ROOT / f"record_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4"
+            )
+            file_path, _ = QFileDialog.getSaveFileName(
+                self,
+                "保存录像",
+                default_path,
+                "MP4 Video (*.mp4);;AVI Video (*.avi);;All Files (*)",
+            )
+            if file_path:
+                self.detection_thread.start_recording(file_path)
+                self.is_recording = True
+                self.record_button.setText("停止录像")
+                self.record_button.setStyleSheet("color: #ffb454;")
+                self.append_log(f"开始录制视频: {file_path}")
+        else:
+            if self.detection_thread is not None:
+                self.detection_thread.stop_recording()
+            self.is_recording = False
+            self.record_button.setText("开始录像")
+            self.record_button.setStyleSheet("")
+            self.append_log("已停止录制视频。")
+
     def toggle_detection(self) -> None:
         if self.detection_thread is not None and self.detection_thread.isRunning():
             self.stop_detection()
@@ -1229,7 +1317,7 @@ class MainWindow(QMainWindow):
             device=self.device,
             vid_stride=self.interval_spin.value(),
             max_det=5,
-            # half=False,
+            # quantize="fp16",
             window_name="YOLO realtime detection",
             no_display=False,
             max_frames=None,
@@ -1251,6 +1339,10 @@ class MainWindow(QMainWindow):
 
         self.detect_button.setText("停止检测")
         self.start_cycle_button.setEnabled(True)
+        self.record_button.setEnabled(True)
+        self.is_recording = False
+        self.record_button.setText("开始录像")
+        self.record_button.setStyleSheet("")
         self.append_log("检测已在 GUI 中启动。")
 
     def stop_detection(self) -> None:
@@ -1289,6 +1381,12 @@ class MainWindow(QMainWindow):
         self.detect_button.setText("开启检测")
         self.detect_button.setEnabled(True)
         self.start_cycle_button.setEnabled(False)
+        self.record_button.setEnabled(False)
+        if self.is_recording:
+            self.is_recording = False
+            self.record_button.setText("开始录像")
+            self.record_button.setStyleSheet("")
+            self.append_log("视频录制已随检测停止而结束。")
         if self.current_frame is None:
             self.video_placeholder.setText("视频画面将在这里显示")
         self.append_log(f"{message} code={exit_code}")

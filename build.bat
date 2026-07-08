@@ -7,7 +7,7 @@ echo ================================================
 set APP_NAME=Detector
 set MAIN_SCRIPT=gui.py
 set MODEL_DIR=weights
-set SPEC_FILE=main.spec
+set SPEC_FILE=app.spec
 
 :: ====================== 选择打包模式 ======================
 set MODE=cpu
@@ -31,11 +31,11 @@ echo [INFO] 安装依赖...
 if "%MODE%"=="gpu" (
     echo [INFO] 安装 GPU 版本...
     @REM uv pip install -e ".[gpu]"
-    uv sync --extra gpu
+    uv sync --extra gpu --refresh
 ) else (
     echo [INFO] 安装 CPU 版本...
     @REM uv pip install -e ".[cpu]"
-    uv sync --extra cpu
+    uv sync --extra cpu --refresh
 )
 
 uv pip install pyinstaller tensorboard
